@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reloj Flip</title>
+     <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+     </head>   
+<style>
+  /* Variables de color — cambiar acá cambia todo el sitio */
+  :root {
+    --bg: #0f0f0f;        /* color de fondo */
+    --panel: #1a1a1a;     /* color de los paneles */
+    --text: #f0e6c8;      /* color del texto */
+    --accent: #e8a838;    /* color dorado de los detalles */
+  }
+
+  /* Estilos del body (toda la página) */
+  body {
+    background: var(--bg);   /* usa la variable de arriba */
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;        /* ocupa toda la pantalla */
+    display: flex;
+    flex-direction: column;
+    align-items: center;      /* centra todo horizontalmente */
+    padding: 24px 16px 40px;
+  }
+
+  /* Las pestañas (Reloj / Cronómetro / etc.) */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 6px;
+    margin-bottom: 28px;
+  }
+  .tab {
+    padding: 8px 18px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 7px;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: all 0.2s;
+  }
+  .tab.active {               /* pestaña seleccionada */
+    background: var(--accent);
+    color: #111;
+    opacity: 1;
+  }
+
+  /* Las tarjetas del reloj flip */
+  .flip-card {
+    position: relative;
+    width: 90px;
+    height: 110px;
+    perspective: 400px;       /* crea el efecto 3D */
+  }
+  .flip-top, .flip-bottom {
+    position: absolute;
+    width: 100%;
+    height: 50%;              /* cada mitad es la mitad de la tarjeta */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 3.8rem;
+    color: var(--text);
+    overflow: hidden;
+  }
+  .flip-top {
+    top: 0;
+    background: var(--panel);
+    border-radius: 10px 10px 0 0;   /* esquinas redondeadas arriba */
+    border-bottom: 2px solid #111;  /* línea del medio */
+    align-items: flex-end;
+    padding-bottom: 2px;
+  }
+  .flip-bottom {
+    bottom: 0;
+    background: var(--panel);
+    border-radius: 0 0 10px 10px;
+    align-items: flex-start;
+    padding-top: 2px;
+}
+  /* Para que el número se vea centrado en cada mitad */
+  .flip-top span { transform: translateY(50%); }
+  .flip-bottom span { transform: translateY(-50%); }
+
+  /* Los dos puntos que parpadean entre horas y minutos */
+  .flip-clock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+.section {
+  display: none;
+}
+.section.active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+  .flip-separator {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 3rem;
+    color: var(--accent);
+    margin-bottom: 18px;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 0.7; }
+    50%       { opacity: 0.15; }
+  }
+
+  /* La animación de volteo */
+  .flip-card.flipping .flip-top {
+    animation: flipTop 0.3s ease-in forwards;
+  }
+  .flip-card.flipping .flip-bottom {
+    animation: flipBottom 0.3s ease-out 0.3s forwards;
+  }
+  @keyframes flipTop {
+    0%   { transform: rotateX(0deg); }
+    100% { transform: rotateX(-90deg); }
+  }
+  @keyframes flyFlip {
+    0%   { transform: rotateX(0deg); opacity: 1; }
+    100% { transform: rotateX(-90deg); opacity: 0; }
+}
+@keyframes flashScreen {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.15; }
+}
+
+.flash {
+    animation: flashScreen 0.4s ease-in-out 4;
+}
+  @keyframes flipBottom {
+    0%   { transform: rotateX(90deg); }
+    100% { transform: rotateX(0deg); }
+  }
+
+  /* Botones */
+  .btn {
+    padding: 10px 24px;
+    border: none;
+    border-radius: 8px;
+    background: #2a2a2a;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn.primary { background: var(--accent); color: #111; }
+  .btn.danger  { background: #c75c2e; color: #fff; }
+  .btn-fs {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--panel);
+  color: var(--text);
+  font-size: 1.3rem;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+.btn-fs:hover {
+  opacity: 1;
+}
+  .color-presets {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.preset-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 3px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.config-item {
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.config-item label {
+  font-size: 0.78rem;
+  opacity: 0.6;
+  text-transform: uppercase;
+}
+
+.config-item input[type=color] {
+  width: 100%;
+  height: 38px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.period-config {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.period-config label {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.period-config input[type=number] {
+  width: 70px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid #333;
+  border-radius: 6px;
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.period-status {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  margin-bottom: 12px;
+}
+
+.periods-info {
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 18px 24px;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+
+.preset-label {
+  font-size: 0.78rem;
+  opacity: 0.5;
+  margin-bottom: 8px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+/* Cuando está en pantalla completa todo se agranda */
+:fullscreen .flip-card {
+    width: 160px;
+    height: 200px;
+}
+
+:fullscreen .flip-top,
+:fullscreen .flip-bottom {
+    font-size: 7rem;
+}
+
+:fullscreen .flip-separator {
+    font-size: 5rem;
+}
+
+:fullscreen .flip-label {
+    font-size: 1rem;
+}
+
+:fullscreen h1 {
+    font-size: 1.8rem;
+}
+
+:fullscreen .tab {
+    padding: 12px 28px;
+    font-size: 1rem;
+}
+
+:fullscreen .btn {
+    padding: 14px 32px;
+    font-size: 1.1rem;
+}
+.materia-card {
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+}
+
+.materia-titulo {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--accent);
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.tarea-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #2a2a2a;
+  font-size: 0.88rem;
+}
+
+.tarea-row:last-child {
+  border-bottom: none;
+}
+
+.tarea-row input[type=checkbox] {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.tarea-texto.hecha {
+  text-decoration: line-through;
+  opacity: 0.4;
+}
+
+.tarea-texto {
+  flex: 1;
+}
+
+.btn-small {
+  background: none;
+  border: none;
+  color: var(--text);
+  opacity: 0.4;
+  cursor: pointer;
+  font-size: 0.9rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: opacity 0.15s;
+}
+
+.btn-small:hover {
+  opacity: 1;
+}
+
+.add-tarea-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.add-tarea-row input {
+  flex: 1;
+  padding: 6px 10px;
+  background: #2a2a2a;
+  border: 1px solid #333;
+  border-radius: 6px;
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem;
+}
+.marca-agua {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  font-size: 0.75rem;
+  opacity: 0.3;
+  font-family: 'Inter', sans-serif;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.marca-agua:hover {
+  opacity: 0.8;
+}
+</style>
+<body>
+
+<h1>⏱ Flip Clock</h1>
+<button class="btn-fs" onclick="toggleFullscreen()" id="btn-fs">⛶</button>
+<div class="marca-agua">Hecho por MAXIRETOO</div>
+
+<!-- Las pestañas de navegación -->
+<div class="tabs">
+  <button class="tab active" onclick="setTab('reloj')">Reloj</button>
+  <button class="tab" onclick="setTab('cronometro')">Cronómetro</button>
+  <button class="tab" onclick="setTab('temporizador')">Temporizador</button>
+  <button class="tab" onclick="setTab('periodos')">Periodos</button>
+  <button class="tab" onclick="setTab('config')">Config</button>
+</div>
+
+<!-- SECCIÓN RELOJ -->
+<div id="tab-reloj" class="section active">
+
+  <select id="timezone-select" onchange="updateClock()" style="
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+    cursor: pointer;
+  ">
+    <option value="local">🌍 Mi zona horaria</option>
+    <option value="America/Argentina/Buenos_Aires">🇦🇷 Buenos Aires</option>
+    <option value="America/New_York">🇺🇸 Nueva York</option>
+    <option value="America/Los_Angeles">🇺🇸 Los Ángeles</option>
+    <option value="America/Mexico_City">🇲🇽 Ciudad de México</option>
+    <option value="America/Bogota">🇨🇴 Bogotá</option>
+    <option value="America/Santiago">🇨🇱 Santiago</option>
+    <option value="America/Sao_Paulo">🇧🇷 São Paulo</option>
+    <option value="Europe/Madrid">🇪🇸 Madrid</option>
+    <option value="Europe/London">🇬🇧 Londres</option>
+    <option value="Europe/Paris">🇫🇷 París</option>
+    <option value="Asia/Tokyo">🇯🇵 Tokio</option>
+    <option value="Asia/Shanghai">🇨🇳 Shanghai</option>
+    <option value="Australia/Sydney">🇦🇺 Sydney</option>
+  </select>
+
+  <div class="flip-clock">
+
+    <!-- Bloque de HORAS -->
+    <div class="flip-group">
+      <div class="flip-card" id="rh">
+        <div class="flip-top"><span id="rh-t">00</span></div>
+        <div class="flip-bottom"><span id="rh-b">00</span></div>
+      </div>
+      <div class="flip-label">horas</div>
+    </div>
+
+    <div class="flip-separator">:</div>
+
+    <!-- Bloque de MINUTOS -->
+    <div class="flip-group">
+      <div class="flip-card" id="rm">
+        <div class="flip-top"><span id="rm-t">00</span></div>
+        <div class="flip-bottom"><span id="rm-b">00</span></div>
+      </div>
+      <div class="flip-label">minutos</div>
+    </div>
+
+    <div class="flip-separator">:</div>
+
+    <!-- Bloque de SEGUNDOS -->
+    <div class="flip-group">
+      <div class="flip-card" id="rs">
+        <div class="flip-top"><span id="rs-t">00</span></div>
+        <div class="flip-bottom"><span id="rs-b">00</span></div>
+      </div>
+      <div class="flip-label">segundos</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SECCIÓN CRONÓMETRO -->
+<div id="tab-cronometro" class="section">
+  <div class="flip-clock">
+    <div class="flip-group">
+      <div class="flip-card" id="ch">
+        <div class="flip-top"><span id="ch-t">00</span></div>
+        <div class="flip-bottom"><span id="ch-b">00</span></div>
+      </div>
+      <div class="flip-label">horas</div>
+    </div>
+    <div class="flip-separator">:</div>
+    <div class="flip-group">
+      <div class="flip-card" id="cm">
+        <div class="flip-top"><span id="cm-t">00</span></div>
+        <div class="flip-bottom"><span id="cm-b">00</span></div>
+      </div>
+      <div class="flip-label">minutos</div>
+    </div>
+    <div class="flip-separator">:</div>
+    <div class="flip-group">
+      <div class="flip-card" id="cs">
+        <div class="flip-top"><span id="cs-t">00</span></div>
+        <div class="flip-bottom"><span id="cs-b">00</span></div>
+      </div>
+      <div class="flip-label">segundos</div>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn primary" id="btn-crono" onclick="toggleCrono()">▶ Iniciar</button>
+    <button class="btn danger" onclick="resetCrono()">↺ Reset</button>
+  </div>
+</div>
+
+<!-- SECCIÓN PERÍODOS -->
+<div id="tab-periodos" class="section">
+  <div class="flip-clock">
+    <div class="flip-group">
+      <div class="flip-card" id="pm">
+        <div class="flip-top"><span id="pm-t">00</span></div>
+        <div class="flip-bottom"><span id="pm-b">00</span></div>
+      </div>
+      <div class="flip-label">minutos</div>
+    </div>
+    <div class="flip-separator">:</div>
+    <div class="flip-group">
+      <div class="flip-card" id="ps">
+        <div class="flip-top"><span id="ps-t">00</span></div>
+        <div class="flip-bottom"><span id="ps-b">00</span></div>
+      </div>
+      <div class="flip-label">segundos</div>
+    </div>
+  </div>
+
+  <div class="period-status" id="period-status">Período 1 — Listo</div>
+
+  <div class="period-config">
+    <label>Estudio (min): <input type="number" id="study-min" value="25" min="1" max="120"></label>
+    <label>Descanso (min): <input type="number" id="break-min" value="5" min="1" max="60"></label>
+    <label>Períodos: <input type="number" id="period-count" value="4" min="1" max="12"></label>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="btn-period" onclick="togglePeriod()">▶ Iniciar</button>
+    <button class="btn danger" onclick="resetPeriod()">↺ Reset</button>
+  </div>
+
+  <div style="width:100%; margin-bottom: 16px;">
+  <label style="font-size:0.8rem; opacity:0.6; text-transform:uppercase; letter-spacing:0.1em;">
+    ¿Qué estás estudiando?
+  </label>
+  <input 
+    type="text" 
+    id="activity-input"
+    placeholder="Ej: Matemáticas, Programación..."
+    style="
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid #333;
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+    "
+  >
+</div>
+
+<div class="periods-info" id="periods-log"></div>
+<div style="width:100%; margin-bottom: 16px;">
+  <label style="font-size:0.8rem; opacity:0.6; text-transform:uppercase; letter-spacing:0.1em;">
+    📝 Checklist por materia
+  </label>
+
+  <!-- Agregar materia -->
+  <div style="display:flex; gap:8px; margin-top:10px; margin-bottom:12px;">
+    <input 
+      type="text" 
+      id="nueva-materia"
+      placeholder="Nueva materia..."
+      style="
+        flex:1;
+        padding: 8px 12px;
+        background: var(--panel);
+        border: 1px solid #333;
+        border-radius: 8px;
+        color: var(--text);
+        font-family: 'Inter', sans-serif;
+        font-size: 0.9rem;
+      "
+    >
+    <button class="btn primary" onclick="agregarMateria()">+ Materia</button>
+  </div>
+
+  <!-- Lista de materias y tareas -->
+  <div id="checklist-container"></div>
+</div>
+<div style="width:100%; margin-top: 8px;">
+  <label style="font-size:0.8rem; opacity:0.6; text-transform:uppercase; letter-spacing:0.1em;">
+    📊 Estadísticas por materia
+  </label>
+  <div id="stats-log" style="
+    width: 100%;
+    margin-top: 10px;
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 14px 18px;
+  "></div>
+</div>
+</div>
+<!-- SECCIÓN TEMPORIZADOR -->
+<div id="tab-temporizador" class="section">
+
+  <div class="period-config">
+    <label>Horas: <input type="number" id="t-h" value="0" min="0" max="23"></label>
+    <label>Minutos: <input type="number" id="t-m" value="25" min="0" max="59"></label>
+    <label>Segundos: <input type="number" id="t-s" value="0" min="0" max="59"></label>
+  </div>
+
+  <div class="flip-clock">
+    <div class="flip-group">
+      <div class="flip-card" id="th">
+        <div class="flip-top"><span id="th-t">00</span></div>
+        <div class="flip-bottom"><span id="th-b">00</span></div>
+      </div>
+      <div class="flip-label">horas</div>
+    </div>
+    <div class="flip-separator">:</div>
+    <div class="flip-group">
+      <div class="flip-card" id="tm">
+        <div class="flip-top"><span id="tm-t">00</span></div>
+        <div class="flip-bottom"><span id="tm-b">00</span></div>
+      </div>
+      <div class="flip-label">minutos</div>
+    </div>
+    <div class="flip-separator">:</div>
+    <div class="flip-group">
+      <div class="flip-card" id="ts">
+        <div class="flip-top"><span id="ts-t">00</span></div>
+        <div class="flip-bottom"><span id="ts-b">00</span></div>
+      </div>
+      <div class="flip-label">segundos</div>
+    </div>
+  </div>
+
+  <div class="period-status" id="timer-status">Listo para iniciar</div>
+
+  <div class="controls">
+    <button class="btn primary" id="btn-timer" onclick="toggleTimer()">▶ Iniciar</button>
+    <button class="btn danger" onclick="resetTimer()">↺ Reset</button>
+  </div>
+
+</div>
+<!-- SECCIÓN CONFIG -->
+<div id="tab-config" class="section">
+  <p class="preset-label">Temas rápidos</p>
+  <div class="color-presets">
+    <div class="preset-btn" style="background:#e8a838" onclick="applyPreset('amber')">🟡</div>
+    <div class="preset-btn" style="background:#4fc3f7" onclick="applyPreset('blue')">🔵</div>
+    <div class="preset-btn" style="background:#81c784" onclick="applyPreset('green')">🟢</div>
+    <div class="preset-btn" style="background:#f06292" onclick="applyPreset('pink')">🩷</div>
+    <div class="preset-btn" style="background:#ce93d8" onclick="applyPreset('purple')">🟣</div>
+    <div class="preset-btn" style="background:#ff8a65" onclick="applyPreset('orange')">🟠</div>
+  </div>
+  <div class="config-grid">
+    <div class="config-item">
+      <label>Fondo</label>
+      <input type="color" id="c-bg" value="#0f0f0f" oninput="applyColors()">
+    </div>
+    <div class="config-item">
+      <label>Panel</label>
+      <input type="color" id="c-panel" value="#1a1a1a" oninput="applyColors()">
+    </div>
+    <div class="config-item">
+      <label>Texto</label>
+      <input type="color" id="c-text" value="#f0e6c8" oninput="applyColors()">
+    </div>
+    <div class="config-item">
+      <label>Acento</label>
+      <input type="color" id="c-accent" value="#e8a838" oninput="applyColors()">
+    </div>
+  </div>
+  <button class="btn" onclick="resetColors()">Restaurar colores originales</button>
+</div>
+</body>
+<script>
+// ---- UTILIDADAD: convierte numeros a 2 digitos (7 => "07") ----
+const pad = n => String(n).padStart(2, '0');
+// ---- FUNCION: anima una tarjeta flip ----
+function setFlip(prefix, value) {
+    const v = pad(value);
+    const prev = document.getElementById(prefix + '-t').textContent;
+    if (prev === v) return;
+
+    const card = document.getElementById(prefix.split('-')[0]);
+    if (!card) return;
+
+    // crea una hoja volante que se anima encima
+    const flying = document.createElement('div');
+    flying.style.cssText = `
+        position: absolute;
+        width: 100%;
+        height: 50%;
+        top: 0;
+        background: var(--panel);
+        border-radius: 10px 10px 0 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        font-family: 'Share Tech Mono', monospace;
+        font-size: 3.8rem;
+        color: var(--text);
+        overflow: hidden;
+        padding-bottom: 2px;
+        transform-origin: bottom;
+        animation: flyFlip 0.4s ease-in forwards;
+        z-index: 10;
+    `;
+    flying.innerHTML = `<span style="transform:translateY(50%)">${prev}</span>`;
+    card.appendChild(flying);
+
+    // actualiza el número después de que empieza la animación
+    setTimeout(() => {
+        document.getElementById(prefix + '-t').textContent = v;
+        document.getElementById(prefix + '-b').textContent = v;
+    }, 200);
+
+    // elimina la hoja volante al terminar
+    setTimeout(() => flying.remove(), 450);
+}
+// ---PESTAÑAS---
+function setTab(name) {
+    // oculta todas las secciones y desactiva todas las pestañas
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    // muestra solo la seccion elegida 
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+}
+//---RELOJ EN TIEMPO REAL---
+function updateClock() {
+  const tz = document.getElementById('timezone-select').value;
+  const now = new Date();
+
+  let h, m, s;
+
+  if (tz === 'local') {
+    h = now.getHours();
+    m = now.getMinutes();
+    s = now.getSeconds();
+  } else {
+    const partes = new Intl.DateTimeFormat('es', {
+      timeZone: tz,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    }).formatToParts(now);
+
+    h = parseInt(partes.find(p => p.type === 'hour').value);
+    m = parseInt(partes.find(p => p.type === 'minute').value);
+    s = parseInt(partes.find(p => p.type === 'second').value);
+  }
+
+  setFlip('rh', h);
+  setFlip('rm', m);
+  setFlip('rs', s);
+}
+updateClock();                        // ejecuta una vez al cargar
+setInterval(updateClock, 1000);       // repite cada 1000ms (1 segundo)
+// ---CRONÓMETRO---
+let cronoRunning = false;  // ¿esta corriendo?
+let cronoElapsed = 0;      // tiempo acumulado en milisegundos
+let cronoStart = null;      // momento en que se inicio 
+let cronoRAF = null;        // referencia al timer 
+
+function cronoTick() {
+if (!cronoRunning) return;
+  const now = Date.now();
+  cronoElapsed += now - cronoStart;   // suma el tiempo pasado
+  cronoStart = now;
+
+  const total = Math.floor(cronoElapsed / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+
+  setFlip('ch', h);
+  setFlip('cm', m);
+  setFlip('cs', s);
+
+  cronoRAF = setTimeout(cronoTick, 1000 - (cronoElapsed % 1000));
+}
+
+function toggleCrono() {
+  cronoRunning = !cronoRunning;       // alterna entre true y false
+  const btn = document.getElementById('btn-crono');
+
+  if (cronoRunning) {
+    cronoStart = Date.now();
+    btn.textContent = '⏸ Pausar';
+    cronoTick();
+  } else {
+    clearTimeout(cronoRAF);
+    btn.textContent = '▶ Continuar';
+  }
+}
+
+function resetCrono() {
+  cronoRunning = false;
+  clearTimeout(cronoRAF);
+  cronoElapsed = 0;
+  setFlip('ch', 0); setFlip('cm', 0); setFlip('cs', 0);
+  document.getElementById('btn-crono').textContent = '▶ Iniciar';
+}
+// --- COLORES ---
+const presets = {
+  amber:  { bg:'#0f0f0f', panel:'#1a1a1a', text:'#f0e6c8', accent:'#e8a838' },
+  blue:   { bg:'#0a0f1a', panel:'#111827', text:'#e8f4fd', accent:'#4fc3f7' },
+  green:  { bg:'#0a0f0a', panel:'#111a11', text:'#e8fde8', accent:'#81c784' },
+  pink:   { bg:'#1a0a0f', panel:'#2a1118', text:'#fde8ef', accent:'#f06292' },
+  purple: { bg:'#0f0a1a', panel:'#1a1127', text:'#f0e8fd', accent:'#ce93d8' },
+  orange: { bg:'#1a0f0a', panel:'#271811', text:'#fdf0e8', accent:'#ff8a65' },
+};
+
+function applyPreset(name) {
+  const p = presets[name];
+  document.getElementById('c-bg').value = p.bg;
+  document.getElementById('c-panel').value = p.panel;
+  document.getElementById('c-text').value = p.text;
+  document.getElementById('c-accent').value = p.accent;
+  applyColors();
+}
+
+function applyColors() {
+  const r = document.documentElement.style;
+  r.setProperty('--bg', document.getElementById('c-bg').value);
+  r.setProperty('--panel', document.getElementById('c-panel').value);
+  r.setProperty('--text', document.getElementById('c-text').value);
+  r.setProperty('--accent', document.getElementById('c-accent').value);
+  guardarDatos();
+}
+
+function resetColors() {
+  applyPreset('amber');
+}
+
+// --- PERÍODOS ---
+let periodRunning = false, periodInterval = null;
+let periodRemaining = 0, currentPeriod = 1, isBreak = false;
+let periodLog = [];
+let stats = {};
+
+function togglePeriod() {
+  periodRunning = !periodRunning;
+  const btn = document.getElementById('btn-period');
+  if (periodRunning) {
+    if (periodRemaining === 0) {
+      isBreak = false;
+      periodRemaining = parseInt(document.getElementById('study-min').value) * 60;
+    }
+    btn.textContent = '⏸ Pausar';
+    periodInterval = setInterval(periodTick, 1000);
+  } else {
+    clearInterval(periodInterval);
+    btn.textContent = '▶ Continuar';
+  }
+}
+
+function periodTick() {
+  const studySecs = parseInt(document.getElementById('study-min').value) * 60;
+  const breakSecs = parseInt(document.getElementById('break-min').value) * 60;
+  const totalPeriods = parseInt(document.getElementById('period-count').value);
+
+  if (periodRemaining <= 0) {
+    if (!isBreak) {
+      const actividad = document.getElementById('activity-input').value || 'Estudio';
+      periodLog.push({ n: currentPeriod, label: actividad });
+      stats[actividad] = (stats[actividad] || 0) + 1;
+      renderStats();
+      if (currentPeriod >= totalPeriods) {
+        clearInterval(periodInterval);
+        periodRunning = false;
+      document.getElementById('btn-period').textContent = '✓ Completado';
+      document.getElementById('period-status').textContent = '¡Sesión completada!';
+      alertaFin();
+      return;
+      }
+      isBreak = true;
+     periodRemaining = breakSecs;
+     alertaFin();
+    } else {
+      periodLog.push({ n: currentPeriod, label: 'Descanso' });
+      currentPeriod++;
+      isBreak = false;
+      periodRemaining = studySecs;
+    }
+  }
+
+  periodRemaining--;
+  const m = Math.floor(periodRemaining / 60);
+  const s = periodRemaining % 60;
+  setFlip('pm', m);
+  setFlip('ps', s);
+  const label = isBreak ? 'Descanso' : 'Estudio';
+  document.getElementById('period-status').textContent =
+    `Período ${currentPeriod} de ${totalPeriods} — ${label}`;
+}
+
+function resetPeriod() {
+  clearInterval(periodInterval);
+  periodRunning = false;
+  currentPeriod = 1; isBreak = false; periodRemaining = 0;
+  setFlip('pm', 0); setFlip('ps', 0);
+  periodLog = [];
+  stats = {};
+  document.getElementById('period-status').textContent = 'Período 1 — Listo';
+  document.getElementById('btn-period').textContent = '▶ Iniciar';
+  renderStats();
+  guardarDatos();
+}
+// --- PANTALLA COMPLETA ---
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen();
+  } else {
+    document.exitFullscreen();
+  }
+}
+// --- TEMPORIZADOR ---
+let timerRunning = false, timerInterval = null;
+let timerRemaining = 0;
+
+function toggleTimer() {
+  const btn = document.getElementById('btn-timer');
+
+  if (!timerRunning) {
+    // si no hay tiempo cargado, toma los valores de los inputs
+    if (timerRemaining === 0) {
+      const h = parseInt(document.getElementById('t-h').value) || 0;
+      const m = parseInt(document.getElementById('t-m').value) || 0;
+      const s = parseInt(document.getElementById('t-s').value) || 0;
+      timerRemaining = h * 3600 + m * 60 + s;
+    }
+
+    if (timerRemaining === 0) return; // no hace nada si es 0
+
+    timerRunning = true;
+    btn.textContent = '⏸ Pausar';
+    timerInterval = setInterval(timerTick, 1000);
+  } else {
+    timerRunning = false;
+    clearInterval(timerInterval);
+    btn.textContent = '▶ Continuar';
+  }
+}
+function timerTick() {
+  if (timerRemaining <= 0) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('btn-timer').textContent = '▶ Iniciar';
+    document.getElementById('timer-status').textContent = '⏰ ¡Tiempo!';
+    // sonido de alerta
+    try {
+      const ctx = new AudioContext();
+      for (let i = 0; i < 3; i++) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.value = 880;
+        g.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.4);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.4 + 0.3);
+        o.start(ctx.currentTime + i * 0.4);
+        o.stop(ctx.currentTime + i * 0.4 + 0.3);
+      }
+    } catch(e) {}
+    return;
+  }
+  timerRemaining--;
+  const h = Math.floor(timerRemaining / 3600);
+  const m = Math.floor((timerRemaining % 3600) / 60);
+  const s = timerRemaining % 60;
+  setFlip('th', h);
+  setFlip('tm', m);
+  setFlip('ts', s);
+  document.getElementById('timer-status').textContent = 'Contando...';
+}
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerRemaining = 0;
+  setFlip('th', 0); setFlip('tm', 0); setFlip('ts', 0);
+  document.getElementById('btn-timer').textContent = '▶ Iniciar';
+  document.getElementById('timer-status').textContent = 'Listo para iniciar';
+}
+// --- ALERTA FIN DE PERÍODO ---
+function alertaFin() {
+    // parpadeo de pantalla
+    document.body.classList.add('flash');
+    setTimeout(() => document.body.classList.remove('flash'), 1800);
+
+    // sonido
+    try {
+        const ctx = new AudioContext();
+        for (let i = 0; i < 3; i++) {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.frequency.value = 880;
+            g.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.4);
+            g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.4 + 0.3);
+            o.start(ctx.currentTime + i * 0.4);
+            o.stop(ctx.currentTime + i * 0.4 + 0.3);
+        }
+    } catch(e) {}
+}
+// --- ESTADÍSTICAS ---
+function renderStats() {
+  const el = document.getElementById('stats-log');
+  if (Object.keys(stats).length === 0) {
+    el.innerHTML = '<p style="opacity:0.4; font-size:0.85rem;">Todavía no hay períodos completados.</p>';
+    return;
+  }
+  el.innerHTML = Object.entries(stats)
+    .sort((a, b) => b[1] - a[1])
+    .map(([materia, cantidad]) => `
+      <div style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #2a2a2a;
+        font-size: 0.9rem;
+      ">
+        <span>${materia}</span>
+        <span style="
+          font-family: 'Share Tech Mono', monospace;
+          color: var(--accent);
+          font-size: 1rem;
+        ">${cantidad} período${cantidad > 1 ? 's' : ''}</span>
+      </div>
+    `).join('');
+}
+renderStats();
+// --- CHECKLIST ---
+let checklist = {};
+
+function agregarMateria() {
+  const input = document.getElementById('nueva-materia');
+  const nombre = input.value.trim();
+  if (!nombre) return;
+  if (checklist[nombre]) {
+    input.value = '';
+    return;
+  }
+  checklist[nombre] = [];
+  input.value = '';
+  renderChecklist();
+  guardarDatos();
+}
+
+function agregarTarea(materia) {
+  const input = document.getElementById('input-tarea-' + CSS.escape(materia));
+  const texto = input.value.trim();
+  if (!texto) return;
+  checklist[materia].push({ texto, hecha: false });
+  input.value = '';
+  renderChecklist();
+  guardarDatos();
+}
+
+function toggleTarea(materia, index) {
+  checklist[materia][index].hecha = !checklist[materia][index].hecha;
+  renderChecklist();
+  guardarDatos();
+}
+
+function eliminarTarea(materia, index) {
+  checklist[materia].splice(index, 1);
+  renderChecklist();
+  guardarDatos();
+}
+
+function eliminarMateria(materia) {
+  delete checklist[materia];
+  renderChecklist();
+  guardarDatos();
+}
+
+function renderChecklist() {
+  const el = document.getElementById('checklist-container');
+  if (Object.keys(checklist).length === 0) {
+    el.innerHTML = '<p style="opacity:0.4; font-size:0.85rem;">Agregá una materia para empezar.</p>';
+    return;
+  }
+
+  el.innerHTML = Object.entries(checklist).map(([materia, tareas]) => {
+    const hechas = tareas.filter(t => t.hecha).length;
+    const tareasHTML = tareas.map((t, i) => `
+      <div class="tarea-row">
+        <input type="checkbox" ${t.hecha ? 'checked' : ''} 
+          onchange="toggleTarea('${materia}', ${i})">
+        <span class="tarea-texto ${t.hecha ? 'hecha' : ''}">${t.texto}</span>
+        <button class="btn-small" onclick="eliminarTarea('${materia}', ${i})">✕</button>
+      </div>
+    `).join('');
+
+    return `
+      <div class="materia-card">
+        <div class="materia-titulo">
+          <span>📚 ${materia} <span style="font-size:0.75rem; opacity:0.5; font-weight:400;">${hechas}/${tareas.length}</span></span>
+          <button class="btn-small" onclick="eliminarMateria('${materia}')">🗑</button>
+        </div>
+        ${tareasHTML}
+        <div class="add-tarea-row">
+          <input type="text" id="input-tarea-${materia}" placeholder="Nueva tarea..." 
+            onkeydown="if(event.key==='Enter') agregarTarea('${materia}')">
+          <button class="btn primary" onclick="agregarTarea('${materia}')">+</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+renderChecklist();
+// --- GUARDAR Y CARGAR DATOS ---
+function guardarDatos() {
+  localStorage.setItem('checklist', JSON.stringify(checklist));
+  localStorage.setItem('stats', JSON.stringify(stats));
+  localStorage.setItem('colores', JSON.stringify({
+    bg: document.getElementById('c-bg').value,
+    panel: document.getElementById('c-panel').value,
+    text: document.getElementById('c-text').value,
+    accent: document.getElementById('c-accent').value,
+  }));
+}
+
+function cargarDatos() {
+  // cargar checklist
+  const cl = localStorage.getItem('checklist');
+  if (cl) { checklist = JSON.parse(cl); renderChecklist(); }
+
+  // cargar estadísticas
+  const st = localStorage.getItem('stats');
+  if (st) { stats = JSON.parse(st); renderStats(); }
+
+  // cargar colores
+  const col = localStorage.getItem('colores');
+  if (col) {
+    const c = JSON.parse(col);
+    document.getElementById('c-bg').value = c.bg;
+    document.getElementById('c-panel').value = c.panel;
+    document.getElementById('c-text').value = c.text;
+    document.getElementById('c-accent').value = c.accent;
+    applyColors();
+  }
+}
+
+cargarDatos();
+</script>
